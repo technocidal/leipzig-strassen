@@ -15,6 +15,7 @@ const getLastDataUpdate = () => {
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: "/leipzig-strassen/",
   define: {
     __DATA_LAST_UPDATED__: JSON.stringify(getLastDataUpdate()),
   },
