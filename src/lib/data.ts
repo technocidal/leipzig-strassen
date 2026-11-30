@@ -6,55 +6,57 @@ import type {
   StreetProperties,
 } from "./types";
 
-export interface WFSFeatureProperties {
+/**
+ * Properties as they arrive in data/streets.json, merged from Leipzig's WFS
+ * street segments and the Straßennamensverzeichnis (see scripts/fetch-streets.ts).
+ */
+export interface LeipzigStreetProperties {
   str_ident: string;
   strasse: string;
-  strasse_kurz: string;
   person: string | null;
-  zusatz: string | null;
-  geb: string | null;
-  gest: string | null;
-  weiblich: string | null;
+  erlaeuterung: string | null;
+  motiv: string | null;
+  benennung: string | null;
 }
 
-const CATEGORY_PATTERNS: Record<StreetCategory, RegExp> = {
-  kuenstler: /maler|bildhauer|grafik|künstler|architekt|schauspieler/i,
-  schriftsteller: /dichter|schriftsteller|autor|journalist|literat/i,
-  wissenschaftler:
-    /professor|physiker|chemiker|wissenschaft|forscher|gelehrter|arzt|ärztin|medizin|botaniker|historiker/i,
-  politiker: /politiker|minister|bürgermeister|staatsmann|stadtverordnet/i,
-  musiker:
-    /komponist|sänger|musik|kapellmeister|dirigent|pianist|sopranist|organist/i,
-  adel: /könig|herzog|kurfürst|prinz|gemahlin|fürst/i,
-  paedagoge: /pädagog|lehrer|erzieher|schulrat/i,
-  antifaschist: /antifaschist|widerstandskämpfer|Gegner des Naziregimes/i,
-  andere: /.*/,
-};
+/**
+ * Maps the register's MOTIVGRP codes to street categories. Codes starting with
+ * "1." mark streets named after a person; the remaining digits refine the
+ * person's field. Longest prefixes are matched first.
+ */
+const MOTIF_CATEGORIES: [string, StreetCategory][] = [
+  ["1.1.03.01", "kuenstler"],
+  ["1.1.03.02", "schriftsteller"],
+  ["1.1.03.03", "musiker"],
+  ["1.1.03", "schriftsteller"],
+  ["1.1.01", "politiker"],
+  ["1.1.07", "politiker"],
+  ["1.1.02", "wissenschaftler"],
+  ["1.1.06", "wissenschaftler"],
+  ["1.1.08", "antifaschist"],
+  ["1.1.05", "adel"],
+  ["1.2.02", "wissenschaftler"],
+  ["1.2.03", "schriftsteller"],
+  ["1.2.04", "wissenschaftler"],
+  ["1.2.08", "schriftsteller"],
+  ["1.2.09", "adel"],
+];
 
-function categorizeStreet(zusatz: string | null): StreetCategory | null {
-  if (!zusatz) return null;
-
-  for (const [category, pattern] of Object.entries(CATEGORY_PATTERNS)) {
-    if (category === "andere") continue;
-    if (pattern.test(zusatz)) {
-      return category as StreetCategory;
-    }
+function categorizeMotif(motiv: string | null): StreetCategory | null {
+  if (!motiv) return null;
+  for (const [prefix, category] of MOTIF_CATEGORIES) {
+    if (motiv.startsWith(prefix)) return category;
   }
   return "andere";
 }
 
-function parseYear(yearStr: string | null): string | null {
-  if (!yearStr) return null;
-  const match = yearStr.match(/\d{4}/);
+/** First four-digit year in the text following a marker like "geb." or "gest.". */
+function parseYearAfterMarker(text: string | null, marker: string): string | null {
+  if (!text) return null;
+  const index = text.indexOf(marker);
+  if (index === -1) return null;
+  const match = text.slice(index + marker.length).match(/\d{4}/);
   return match ? match[0] : null;
-}
-
-function parseDeathNote(deathStr: string | null): string | null {
-  if (!deathStr) return null;
-  // Remove the leading "+ " or "† " and the year, keep the rest
-  const withoutPrefix = deathStr.replace(/^[+†]\s*/, "");
-  const withoutYear = withoutPrefix.replace(/\d{4}\s*/, "").trim();
-  return withoutYear || null;
 }
 
 export function classifyEra(deathYear: string | null): HistoricalEra {
@@ -74,29 +76,33 @@ export function classifyEra(deathYear: string | null): HistoricalEra {
   return "postReunification";
 }
 
-interface WFSGeometry {
+interface LeipzigGeometry {
   type: string;
   coordinates: number[][] | number[][][];
 }
 
-interface WFSFeature {
+interface LeipzigFeature {
   type: string;
-  geometry: WFSGeometry;
-  properties: WFSFeatureProperties;
+  geometry: LeipzigGeometry;
+  properties: LeipzigStreetProperties;
 }
 
-export interface WFSGeoJSON {
+export interface LeipzigGeoJSON {
   type: string;
-  features: WFSFeature[];
+  features: LeipzigFeature[];
 }
 
 export function parseGeoJSON(
-  geojson: WFSGeoJSON,
+  geojson: LeipzigGeoJSON,
 ): FeatureCollection<LineString | MultiLineString, StreetProperties> {
   const features: StreetFeature[] = geojson.features.map((feature) => {
     const raw = feature.properties;
-    const hasPerson = Boolean(raw.person?.trim());
-    const isFemale = hasPerson ? raw.weiblich === "ja" : null;
+    // The register marks streets named after a person with a MOTIVGRP code
+    // starting with "1."; PBEZUG lists the person(s) by name.
+    const namedAfterPerson = raw.motiv?.startsWith("1.") ?? false;
+    const person = raw.person?.trim() ? raw.person : null;
+    const birthYear = parseYearAfterMarker(raw.erlaeuterung, "geb.");
+    const deathYear = parseYearAfterMarker(raw.erlaeuterung, "gest.");
 
     // Explicitly recreate geometry to ensure proper structure
     const geometry: LineString | MultiLineString =
@@ -116,15 +122,14 @@ export function parseGeoJSON(
       properties: {
         strIdent: raw.str_ident,
         name: raw.strasse,
-        nameShort: raw.strasse_kurz,
-        person: hasPerson ? raw.person : null,
-        description: raw.zusatz || null,
-        birthYear: parseYear(raw.geb),
-        deathYear: parseYear(raw.gest),
-        deathNote: parseDeathNote(raw.gest),
-        isFemale,
-        category: hasPerson ? categorizeStreet(raw.zusatz) : null,
-        era: hasPerson ? classifyEra(parseYear(raw.gest)) : null,
+        namedAfterPerson,
+        person,
+        description: raw.erlaeuterung || null,
+        birthYear,
+        deathYear,
+        namingDate: raw.benennung || null,
+        category: namedAfterPerson ? categorizeMotif(raw.motiv) : null,
+        era: namedAfterPerson ? classifyEra(deathYear) : null,
       },
     };
   });
@@ -135,18 +140,15 @@ export function parseGeoJSON(
 export function filterFeatures(
   data: FeatureCollection<LineString | MultiLineString, StreetProperties>,
   showAllStreets: boolean,
-  genderFilter: "all" | "female" | "male",
   categoryFilter: StreetCategory | "all",
   eraFilter: HistoricalEra | "all",
 ): FeatureCollection<LineString | MultiLineString, StreetProperties> {
   const filtered = data.features.filter((feature) => {
-    const { person, isFemale, category, era } = feature.properties;
+    const { namedAfterPerson, category, era } = feature.properties;
 
-    if (!showAllStreets && !person) return false;
+    if (!showAllStreets && !namedAfterPerson) return false;
 
-    if (person) {
-      if (genderFilter === "female" && isFemale !== true) return false;
-      if (genderFilter === "male" && isFemale !== false) return false;
+    if (namedAfterPerson) {
       if (categoryFilter !== "all" && category !== categoryFilter) return false;
       if (eraFilter !== "all" && era !== eraFilter) return false;
     }

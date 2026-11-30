@@ -3,11 +3,9 @@ import type {
   FilterState,
   HistoricalEra,
   StreetCategory,
-  ViewMode,
 } from "../lib/types";
 import {
   CATEGORY_LABELS,
-  COLORS,
   ERA_COLORS,
   ERA_LABELS,
   ERA_ORDER,
@@ -19,8 +17,6 @@ interface LegendProps {
   stats: {
     total: number;
     namedAfterPerson: number;
-    female: number;
-    male: number;
   };
   categoryCounts: Record<StreetCategory, number>;
   eraCounts: Record<HistoricalEra, number>;
@@ -69,19 +65,6 @@ export function Legend({
       }));
   }, [eraCounts]);
 
-  const handleViewModeChange = (mode: ViewMode) => {
-    onFilterChange({
-      ...filters,
-      viewMode: mode,
-      genderFilter: mode === "era" ? "all" : filters.genderFilter,
-      eraFilter: mode === "gender" ? "all" : filters.eraFilter,
-    });
-  };
-
-  const handleGenderChange = (gender: "all" | "female" | "male") => {
-    onFilterChange({ ...filters, genderFilter: gender });
-  };
-
   const handleCategoryChange = (category: StreetCategory | "all") => {
     onFilterChange({ ...filters, categoryFilter: category });
   };
@@ -107,103 +90,37 @@ export function Legend({
 
       {isExpanded && (
         <div className="legend-content">
-          <div className="legend-view-toggle">
-            <div className="legend-toggle-group">
-              <button
-                type="button"
-                className={`toggle-button ${filters.viewMode === "gender" ? "active" : ""}`}
-                onClick={() => handleViewModeChange("gender")}
-              >
-                Geschlecht
-              </button>
-              <button
-                type="button"
-                className={`toggle-button ${filters.viewMode === "era" ? "active" : ""}`}
-                onClick={() => handleViewModeChange("era")}
-              >
-                Epoche
-              </button>
-            </div>
-          </div>
-
-          {filters.viewMode === "gender" ? (
-            <section className="legend-section">
-              <h3>Geschlecht</h3>
-              <div className="legend-options">
-                <label className="legend-option">
-                  <input
-                    type="radio"
-                    name="gender"
-                    checked={filters.genderFilter === "all"}
-                    onChange={() => handleGenderChange("all")}
-                  />
-                  <span>Alle</span>
-                </label>
-                <label className="legend-option">
-                  <input
-                    type="radio"
-                    name="gender"
-                    checked={filters.genderFilter === "female"}
-                    onChange={() => handleGenderChange("female")}
-                  />
-                  <span
-                    className="color-indicator"
-                    style={{ backgroundColor: COLORS.female }}
-                  />
-                  <span>
-                    Weiblich <span className="count">({stats.female})</span>
-                  </span>
-                </label>
-                <label className="legend-option">
-                  <input
-                    type="radio"
-                    name="gender"
-                    checked={filters.genderFilter === "male"}
-                    onChange={() => handleGenderChange("male")}
-                  />
-                  <span
-                    className="color-indicator"
-                    style={{ backgroundColor: COLORS.male }}
-                  />
-                  <span>
-                    Männlich <span className="count">({stats.male})</span>
-                  </span>
-                </label>
-              </div>
-            </section>
-          ) : (
-            <section className="legend-section">
-              <h3>Epoche</h3>
-              <div className="legend-options">
-                <label className="legend-option">
+          <section className="legend-section">
+            <h3>Epoche</h3>
+            <div className="legend-options">
+              <label className="legend-option">
+                <input
+                  type="radio"
+                  name="era"
+                  checked={filters.eraFilter === "all"}
+                  onChange={() => handleEraChange("all")}
+                />
+                <span>Alle</span>
+              </label>
+              {sortedEras.map(({ key, label, count, color }) => (
+                <label key={key} className="legend-option">
                   <input
                     type="radio"
                     name="era"
-                    checked={filters.eraFilter === "all"}
-                    onChange={() => handleEraChange("all")}
+                    checked={filters.eraFilter === key}
+                    onChange={() => handleEraChange(key)}
                   />
-                  <span>Alle</span>
+                  <span
+                    className="color-indicator"
+                    style={{ backgroundColor: color }}
+                  />
+                  <span>
+                    {label} <span className="count">({count})</span>
+                  </span>
                 </label>
-                {sortedEras.map(({ key, label, count, color }) => (
-                  <label key={key} className="legend-option">
-                    <input
-                      type="radio"
-                      name="era"
-                      checked={filters.eraFilter === key}
-                      onChange={() => handleEraChange(key)}
-                    />
-                    <span
-                      className="color-indicator"
-                      style={{ backgroundColor: color }}
-                    />
-                    <span>
-                      {label} <span className="count">({count})</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </section>
-          )}
+              ))}
+            </div>
+          </section>
 
           <section className="legend-section">
             <h3>Kategorie</h3>
@@ -244,8 +161,11 @@ export function Legend({
                 checked={filters.showAllStreets}
                 onChange={(e) => handleShowAllChange(e.target.checked)}
               />
-              <span>Alle Straßen anzeigen</span>
+              <span>Alle Straßen anzeigen ({stats.total})</span>
             </label>
+            <p className="legend-stat">
+              {stats.namedAfterPerson} Straßen sind nach Personen benannt
+            </p>
             <button className="about-button" onClick={onAboutClick}>
               Über das Projekt
             </button>

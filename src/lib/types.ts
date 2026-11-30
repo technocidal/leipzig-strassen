@@ -3,13 +3,12 @@ import type { Feature, LineString, MultiLineString } from "geojson";
 export interface StreetProperties {
   strIdent: string;
   name: string;
-  nameShort: string;
+  namedAfterPerson: boolean;
   person: string | null;
   description: string | null;
   birthYear: string | null;
   deathYear: string | null;
-  deathNote: string | null;
-  isFemale: boolean | null;
+  namingDate: string | null;
   category: StreetCategory | null;
   era: HistoricalEra | null;
 }
@@ -29,8 +28,6 @@ export type StreetCategory =
   | "paedagoge"
   | "antifaschist"
   | "andere";
-
-export type ViewMode = "gender" | "era";
 
 export type HistoricalEra =
   | "medieval"
@@ -100,16 +97,12 @@ export const ERA_ORDER: HistoricalEra[] = [
 ];
 
 export const COLORS = {
-  female: "#7C3AED",
-  male: "#D97706",
   neutral: "#6B7280",
   highlight: "#DC2626",
 } as const;
 
 export interface FilterState {
   showAllStreets: boolean;
-  viewMode: ViewMode;
-  genderFilter: "all" | "female" | "male";
   categoryFilter: StreetCategory | "all";
   eraFilter: HistoricalEra | "all";
 }

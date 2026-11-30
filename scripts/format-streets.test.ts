@@ -14,6 +14,7 @@ function street(strIdent: string, extra: Record<string, unknown> = {}) {
       str_ident: strIdent,
       strasse: `Straße ${strIdent}`,
       fme_transfer_date: "05.09.2026 17:40:02",
+      fme_tstamp: "2026-11-30",
       ...extra,
     },
   };

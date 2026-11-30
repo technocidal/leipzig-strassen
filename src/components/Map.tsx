@@ -2,30 +2,16 @@ import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, LineString, MultiLineString } from "geojson";
-import type { StreetProperties, ViewMode } from "../lib/types";
+import type { StreetProperties } from "../lib/types";
 import { COLORS, ERA_COLORS } from "../lib/types";
 
 interface MapProps {
   data: FeatureCollection<LineString | MultiLineString, StreetProperties>;
   onStreetClick: (properties: StreetProperties | null) => void;
   selectedStreetId: string | null;
-  viewMode: ViewMode;
 }
 
-function getLineColorExpression(
-  viewMode: ViewMode,
-): maplibregl.ExpressionSpecification {
-  if (viewMode === "gender") {
-    return [
-      "case",
-      ["==", ["get", "isFemale"], true],
-      COLORS.female,
-      ["==", ["get", "isFemale"], false],
-      COLORS.male,
-      COLORS.neutral,
-    ];
-  }
-
+function getLineColorExpression(): maplibregl.ExpressionSpecification {
   return [
     "match",
     ["get", "era"],
@@ -55,14 +41,13 @@ function getLineColorExpression(
   ];
 }
 
-const DRESDEN_CENTER: [number, number] = [13.7372, 51.0504];
+const LEIPZIG_CENTER: [number, number] = [12.3731, 51.3397];
 const INITIAL_ZOOM = 12;
 
 export function Map({
   data,
   onStreetClick,
   selectedStreetId,
-  viewMode,
 }: MapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -78,7 +63,7 @@ export function Map({
     map.current = new maplibregl.Map({
       container: mapContainer.current,
       style: "https://tiles.openfreemap.org/styles/positron",
-      center: DRESDEN_CENTER,
+      center: LEIPZIG_CENTER,
       zoom: INITIAL_ZOOM,
     });
 
@@ -121,7 +106,7 @@ export function Map({
           "line-cap": "round",
         },
         paint: {
-          "line-color": getLineColorExpression(viewMode),
+          "line-color": getLineColorExpression(),
           "line-width": 4,
           "line-opacity": 0.85,
         },
@@ -193,17 +178,6 @@ export function Map({
       0,
     ]);
   }, [selectedStreetId]);
-
-  useEffect(() => {
-    if (!map.current) return;
-    if (!map.current.getLayer("streets-line")) return;
-
-    map.current.setPaintProperty(
-      "streets-line",
-      "line-color",
-      getLineColorExpression(viewMode),
-    );
-  }, [viewMode]);
 
   return <div ref={mapContainer} className="map-container" />;
 }

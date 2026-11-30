@@ -17,10 +17,8 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Fetch data from WFS
-        run: |
-          curl -sf "https://kommisdd.dresden.de/net3/public/ogcsl.ashx?NODEID=2228&Service=WFS&Request=GetFeature&TYPENAMES=cls:L1738&outputFormat=application/geo%2Bjson&SRSNAME=EPSG:4326" \
-            -o "data/streets.json"
+      - name: Fetch data from the Leipzig open data portal
+        run: bun scripts/fetch-streets.ts data/streets.json
 
       - name: Validate GeoJSON
         run: |
@@ -62,5 +60,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
           git add "data/streets.json"
-          git commit -m "Update street data from Dresden OpenData"
+          git commit -m "Update street data from Leipzig OpenData"
           git push

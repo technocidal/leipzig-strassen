@@ -6,7 +6,7 @@ import { AboutModal } from "./components/AboutModal";
 import { InfoPanel } from "./components/InfoPanel";
 import { Legend } from "./components/Legend";
 import { Map } from "./components/Map";
-import { filterFeatures, parseGeoJSON, type WFSGeoJSON } from "./lib/data";
+import { filterFeatures, parseGeoJSON, type LeipzigGeoJSON } from "./lib/data";
 import type {
   FilterState,
   HistoricalEra,
@@ -24,8 +24,6 @@ function App() {
 
   const [filters, setFilters] = useState<FilterState>({
     showAllStreets: false,
-    viewMode: "gender",
-    genderFilter: "all",
     categoryFilter: "all",
     eraFilter: "all",
   });
@@ -37,7 +35,7 @@ function App() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
 
   useEffect(() => {
-    const data = parseGeoJSON(geojsonData as unknown as WFSGeoJSON);
+    const data = parseGeoJSON(geojsonData as unknown as LeipzigGeoJSON);
     setAllData(data);
   }, []);
 
@@ -46,27 +44,20 @@ function App() {
     return filterFeatures(
       allData,
       filters.showAllStreets,
-      filters.genderFilter,
       filters.categoryFilter,
       filters.eraFilter,
     );
   }, [allData, filters]);
 
   const stats = useMemo(() => {
-    if (!allData) return { total: 0, namedAfterPerson: 0, female: 0, male: 0 };
+    if (!allData) return { total: 0, namedAfterPerson: 0 };
 
     const total = allData.features.length;
     const namedAfterPerson = allData.features.filter(
-      (f) => f.properties.person,
-    ).length;
-    const female = allData.features.filter(
-      (f) => f.properties.isFemale === true,
-    ).length;
-    const male = allData.features.filter(
-      (f) => f.properties.isFemale === false,
+      (f) => f.properties.namedAfterPerson,
     ).length;
 
-    return { total, namedAfterPerson, female, male };
+    return { total, namedAfterPerson };
   }, [allData]);
 
   const categoryCounts = useMemo(() => {
@@ -85,16 +76,14 @@ function App() {
     };
 
     for (const feature of allData.features) {
-      const { person, isFemale, category, era } = feature.properties;
-      if (!person || !category) continue;
-      if (filters.genderFilter === "female" && isFemale !== true) continue;
-      if (filters.genderFilter === "male" && isFemale !== false) continue;
+      const { namedAfterPerson, category, era } = feature.properties;
+      if (!namedAfterPerson || !category) continue;
       if (filters.eraFilter !== "all" && era !== filters.eraFilter) continue;
       counts[category]++;
     }
 
     return counts;
-  }, [allData, filters.genderFilter, filters.eraFilter]);
+  }, [allData, filters.eraFilter]);
 
   const eraCounts = useMemo(() => {
     if (!allData) return {} as Record<HistoricalEra, number>;
@@ -114,11 +103,9 @@ function App() {
     };
 
     for (const feature of allData.features) {
-      const { person, era, isFemale, category } = feature.properties;
-      if (!person || !era) continue;
+      const { namedAfterPerson, era, category } = feature.properties;
+      if (!namedAfterPerson || !era) continue;
 
-      if (filters.genderFilter === "female" && isFemale !== true) continue;
-      if (filters.genderFilter === "male" && isFemale !== false) continue;
       if (
         filters.categoryFilter !== "all" &&
         category !== filters.categoryFilter
@@ -129,7 +116,7 @@ function App() {
     }
 
     return counts;
-  }, [allData, filters.genderFilter, filters.categoryFilter]);
+  }, [allData, filters.categoryFilter]);
 
   useEffect(() => {
     if (
@@ -168,7 +155,6 @@ function App() {
         data={filteredData}
         onStreetClick={handleStreetClick}
         selectedStreetId={selectedStreet?.strIdent ?? null}
-        viewMode={filters.viewMode}
       />
       <Legend
         filters={filters}

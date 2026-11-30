@@ -1,6 +1,7 @@
 /**
- * Rewrites the GeoJSON fetched from the Dresden WFS into a diff-friendly shape:
- * features ordered by street identifier and one property per line.
+ * Rewrites the GeoJSON fetched from the Leipzig open data portal into a
+ * diff-friendly shape: features ordered by street identifier and one property
+ * per line.
  *
  * The export timestamp and the feature id are dropped. Both are artefacts of the
  * export run rather than data about a street, and both change often enough to
@@ -8,9 +9,9 @@
  */
 
 interface StreetFeature {
-  id?: number;
+  id?: number | string;
   geometry: { type: string; coordinates: unknown[] };
-  properties: { str_ident: string; fme_transfer_date?: string };
+  properties: { str_ident: string; fme_transfer_date?: string; fme_tstamp?: string };
 }
 
 interface StreetCollection {
@@ -91,6 +92,7 @@ export function formatStreets(geojson: unknown): string {
       const stripped = { ...feature, properties: { ...feature.properties } };
       delete stripped.id;
       delete stripped.properties.fme_transfer_date;
+      delete stripped.properties.fme_tstamp;
       return { ...stripped, geometry: sortSegments(feature.geometry) };
     })
     .sort(byIdentifier);

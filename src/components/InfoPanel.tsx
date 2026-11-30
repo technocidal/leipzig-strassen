@@ -1,5 +1,5 @@
 import type { StreetProperties } from "../lib/types";
-import { CATEGORY_LABELS, COLORS, ERA_COLORS, ERA_LABELS } from "../lib/types";
+import { CATEGORY_LABELS, ERA_COLORS, ERA_LABELS } from "../lib/types";
 
 interface InfoPanelProps {
   street: StreetProperties | null;
@@ -8,20 +8,6 @@ interface InfoPanelProps {
 
 export function InfoPanel({ street, onClose }: InfoPanelProps) {
   if (!street) return null;
-
-  const genderColor =
-    street.isFemale === true
-      ? COLORS.female
-      : street.isFemale === false
-        ? COLORS.male
-        : COLORS.neutral;
-
-  const genderLabel =
-    street.isFemale === true
-      ? "Weiblich"
-      : street.isFemale === false
-        ? "Männlich"
-        : null;
 
   return (
     <div className="info-panel">
@@ -35,9 +21,9 @@ export function InfoPanel({ street, onClose }: InfoPanelProps) {
 
       <h2 className="info-panel-title">{street.name}</h2>
 
-      {street.person && (
+      {street.namedAfterPerson ? (
         <div className="info-panel-person">
-          <h3>{street.person}</h3>
+          {street.person && <h3>{street.person}</h3>}
 
           {street.description && (
             <p className="info-panel-description">{street.description}</p>
@@ -48,20 +34,10 @@ export function InfoPanel({ street, onClose }: InfoPanelProps) {
               {street.birthYear && `* ${street.birthYear}`}
               {street.birthYear && street.deathYear && " – "}
               {street.deathYear && `† ${street.deathYear}`}
-              {street.deathNote && ` (${street.deathNote})`}
             </span>
           )}
 
           <div className="info-panel-meta">
-            {genderLabel && (
-              <span
-                className="info-panel-gender"
-                style={{ backgroundColor: genderColor }}
-              >
-                {genderLabel}
-              </span>
-            )}
-
             {street.era && street.era !== "unknown" && (
               <span
                 className="info-panel-era"
@@ -76,11 +52,15 @@ export function InfoPanel({ street, onClose }: InfoPanelProps) {
                 {CATEGORY_LABELS[street.category]}
               </span>
             )}
+
+            {street.namingDate && (
+              <span className="info-panel-category">
+                Benannt seit {street.namingDate}
+              </span>
+            )}
           </div>
         </div>
-      )}
-
-      {!street.person && (
+      ) : (
         <p className="info-panel-no-person">
           Diese Straße ist nicht nach einer Person benannt.
         </p>
