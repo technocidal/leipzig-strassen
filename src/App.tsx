@@ -1,5 +1,4 @@
-import type { FeatureCollection, LineString, MultiLineString } from "geojson";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import geojsonData from "../data/streets.json";
 import "./App.css";
 import { AboutModal } from "./components/AboutModal";
@@ -15,13 +14,11 @@ import type {
   StreetProperties,
 } from "./lib/types";
 
-type StreetData = FeatureCollection<
-  LineString | MultiLineString,
-  StreetProperties
->;
-
 function App() {
-  const [allData, setAllData] = useState<StreetData | null>(null);
+  const allData = useMemo(
+    () => parseGeoJSON(geojsonData as unknown as LeipzigGeoJSON),
+    [],
+  );
 
   const [filters, setFilters] = useState<FilterState>({
     showAllStreets: false,
@@ -35,24 +32,18 @@ function App() {
 
   const [isAboutOpen, setIsAboutOpen] = useState(false);
 
-  useEffect(() => {
-    const data = parseGeoJSON(geojsonData as unknown as LeipzigGeoJSON);
-    setAllData(data);
-  }, []);
-
-  const filteredData = useMemo(() => {
-    if (!allData) return null;
-    return filterFeatures(
-      allData,
-      filters.showAllStreets,
-      filters.categoryFilter,
-      filters.eraFilter,
-    );
-  }, [allData, filters]);
+  const filteredData = useMemo(
+    () =>
+      filterFeatures(
+        allData,
+        filters.showAllStreets,
+        filters.categoryFilter,
+        filters.eraFilter,
+      ),
+    [allData, filters],
+  );
 
   const stats = useMemo(() => {
-    if (!allData) return { total: 0, namedAfterPerson: 0 };
-
     const total = allData.features.length;
     const namedAfterPerson = allData.features.filter(
       (f) => f.properties.namedAfterPerson,
@@ -62,8 +53,6 @@ function App() {
   }, [allData]);
 
   const categoryCounts = useMemo(() => {
-    if (!allData) return {} as Record<StreetCategory, number>;
-
     const counts: Record<StreetCategory, number> = {
       kuenstler: 0,
       schriftsteller: 0,
@@ -85,6 +74,8 @@ function App() {
 
     return counts;
   }, [allData, filters.eraFilter]);
+
+
 
   const eraCounts = useMemo(() => {
     if (!allData) return {} as Record<HistoricalEra, number>;
@@ -119,20 +110,17 @@ function App() {
     return counts;
   }, [allData, filters.categoryFilter]);
 
-  useEffect(() => {
-    if (
-      filters.categoryFilter !== "all" &&
-      categoryCounts[filters.categoryFilter] === 0
-    ) {
-      setFilters((f) => ({ ...f, categoryFilter: "all" }));
-    }
-  }, [categoryCounts, filters.categoryFilter]);
-
-  useEffect(() => {
-    if (filters.eraFilter !== "all" && eraCounts[filters.eraFilter] === 0) {
-      setFilters((f) => ({ ...f, eraFilter: "all" }));
-    }
-  }, [eraCounts, filters.eraFilter]);
+  // Reset a filter when it no longer matches any street (adjusted during
+  // render instead of in an effect, per React's derived-state pattern).
+  if (
+    filters.categoryFilter !== "all" &&
+    (categoryCounts[filters.categoryFilter] ?? 0) === 0
+  ) {
+    setFilters((f) => ({ ...f, categoryFilter: "all" }));
+  }
+  if (filters.eraFilter !== "all" && (eraCounts[filters.eraFilter] ?? 0) === 0) {
+    setFilters((f) => ({ ...f, eraFilter: "all" }));
+  }
 
   const handleStreetClick = (properties: StreetProperties | null) => {
     setSelectedStreet(properties);
@@ -141,14 +129,6 @@ function App() {
   const handleCloseInfo = () => {
     setSelectedStreet(null);
   };
-
-  if (!filteredData) {
-    return (
-      <div className="loading">
-        <p>Lade Straßendaten...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="app">
