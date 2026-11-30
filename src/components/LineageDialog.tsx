@@ -30,20 +30,13 @@ export function LineageDialog() {
           ×
         </button>
 
-        <h1>Über die Herkunft</h1>
+        <h1>Danksagung</h1>
 
         <p>
-          Dieses Projekt ist aus{" "}
-          <a
-            href="https://strassen.dresden.lol"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            „Dresdens Straßen“
-          </a>{" "}
-          hervorgegangen – der ursprünglichen Visualisierung, mit der die
-          Straßennamen Dresdens nach Personen untersucht wurden. Diese Seite
-          überträgt das gleiche Konzept auf Leipzig.
+				  Danke an
+					<a href="@kilian@chaos.social">
+					kilian
+					</a> für die Inspiration.
         </p>
 
         <p>
@@ -57,7 +50,7 @@ export function LineageDialog() {
         </p>
 
         <button className="dialog-dismiss" onClick={dismiss}>
-          Verstanden
+          Schließen
         </button>
       </div>
     </div>
