@@ -4,6 +4,7 @@ import geojsonData from "../data/streets.json";
 import "./App.css";
 import { AboutModal } from "./components/AboutModal";
 import { InfoPanel } from "./components/InfoPanel";
+import { LineageDialog } from "./components/LineageDialog";
 import { Legend } from "./components/Legend";
 import { Map } from "./components/Map";
 import { filterFeatures, parseGeoJSON, type LeipzigGeoJSON } from "./lib/data";
@@ -171,6 +172,7 @@ function App() {
         stats={stats}
         lastUpdated={__DATA_LAST_UPDATED__}
       />
+      <LineageDialog />
     </div>
   );
 }
