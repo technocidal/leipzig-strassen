@@ -33,8 +33,19 @@
   z-index: 10;
 }
 
+.legend-header {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.legend.collapsed .legend-header {
+  border-bottom: none;
+}
+
 .legend-toggle {
-  width: 100%;
+  flex: 1;
+  width: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -42,14 +53,28 @@
   padding: 0.75rem 1rem;
   background: var(--color-bg);
   border: none;
-  border-bottom: 1px solid var(--color-border);
   font-size: 1rem;
   font-weight: 600;
   color: var(--color-text);
 }
 
-.legend.collapsed .legend-toggle {
-  border-bottom: none;
+.legend-github-link {
+  display: flex;
+  align-items: center;
+  padding: 0 0.875rem;
+  color: var(--color-text-secondary);
+  border-left: 1px solid var(--color-border);
+}
+
+.legend-github-link:hover {
+  color: var(--color-text);
+  background: #f9fafb;
+}
+
+.legend-github-link svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
 }
 
 .legend-toggle:hover {
